@@ -5,8 +5,10 @@ All secrets and environment-specific settings are loaded from `.env`
 via `python-dotenv`. No credentials are hardcoded in this file.
 """
 
+import importlib.util
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -34,6 +36,23 @@ if not SECRET_KEY:
 
 DEBUG = get_bool('DEBUG', default=False)
 ALLOWED_HOSTS = get_csv('ALLOWED_HOSTS', default='localhost,127.0.0.1')
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+# Check optional production packages so local dev works identically even before installing them.
+_HAS_WHITENOISE = importlib.util.find_spec('whitenoise') is not None
+_HAS_CLOUDINARY = (
+    importlib.util.find_spec('cloudinary') is not None
+    and importlib.util.find_spec('cloudinary_storage') is not None
+)
+CLOUDINARY_CLOUD_NAME = os.environ.get('CLOUDINARY_CLOUD_NAME', '').strip()
+CLOUDINARY_API_KEY = os.environ.get('CLOUDINARY_API_KEY', '').strip()
+CLOUDINARY_API_SECRET = os.environ.get('CLOUDINARY_API_SECRET', '').strip()
+USE_CLOUDINARY = (
+    _HAS_CLOUDINARY
+    and bool(CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET)
+)
 
 # Application Definition
 INSTALLED_APPS = [
@@ -49,6 +68,11 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
     'drf_spectacular',
+    *(
+        ['cloudinary_storage', 'cloudinary']
+        if USE_CLOUDINARY
+        else []
+    ),
 
     # Portfolio apps
     'apps.profile',
@@ -64,6 +88,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',  # Must stay high for CORS preflight headers
     'django.middleware.security.SecurityMiddleware',
+    *(['whitenoise.middleware.WhiteNoiseMiddleware'] if _HAS_WHITENOISE else []),
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -92,15 +117,35 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# Database — PostgreSQL `Personal_Biography` (configured via .env)
-# Set USE_SQLITE_FOR_TESTS=True only when running automated tests without PostgreSQL access.
+# Database — Supports Neon via DATABASE_URL (for Render/production) while keeping
+# local PostgreSQL `Personal_Biography` working seamlessly when DATABASE_URL is unset.
 USE_SQLITE_FOR_TESTS = get_bool('USE_SQLITE_FOR_TESTS', default=False)
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
 
 if USE_SQLITE_FOR_TESTS:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+elif DATABASE_URL:
+    _parsed = urlparse(DATABASE_URL)
+    _query = parse_qs(_parsed.query)
+    _db_options = {}
+    if 'sslmode' in _query and _query['sslmode']:
+        _db_options['sslmode'] = _query['sslmode'][0]
+
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': unquote(_parsed.path.lstrip('/')),
+            'USER': unquote(_parsed.username or ''),
+            'PASSWORD': unquote(_parsed.password or ''),
+            'HOST': _parsed.hostname or '',
+            'PORT': str(_parsed.port or 5432),
+            'CONN_MAX_AGE': 60,
+            **({'OPTIONS': _db_options} if _db_options else {}),
         }
     }
 else:
@@ -138,6 +183,31 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Storage backends: Cloudinary (when configured on Render) + WhiteNoise static serving
+STORAGES = {
+    'default': {
+        'BACKEND': (
+            'cloudinary_storage.storage.MediaCloudinaryStorage'
+            if USE_CLOUDINARY
+            else 'django.core.files.storage.FileSystemStorage'
+        ),
+    },
+    'staticfiles': {
+        'BACKEND': (
+            'whitenoise.storage.CompressedManifestStaticFilesStorage'
+            if (_HAS_WHITENOISE and not DEBUG)
+            else 'django.contrib.staticfiles.storage.StaticFilesStorage'
+        ),
+    },
+}
+
+if USE_CLOUDINARY:
+    CLOUDINARY_STORAGE = {
+        'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
+        'API_KEY': CLOUDINARY_API_KEY,
+        'API_SECRET': CLOUDINARY_API_SECRET,
+    }
+
 # Default Primary Key Field Type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -153,7 +223,12 @@ _default_origins = [
 _configured_origins = get_csv('CORS_ALLOWED_ORIGINS', default='')
 CORS_ALLOWED_ORIGINS = list(dict.fromkeys(_configured_origins or _default_origins))
 CORS_ALLOW_CREDENTIALS = False
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+CSRF_TRUSTED_ORIGINS = list(
+    dict.fromkeys(
+        CORS_ALLOWED_ORIGINS
+        + ([f'https://{RENDER_EXTERNAL_HOSTNAME}'] if RENDER_EXTERNAL_HOSTNAME else [])
+    )
+)
 
 # Django REST Framework
 REST_FRAMEWORK = {
@@ -200,6 +275,9 @@ EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER)
 CONTACT_RECEIVER_EMAIL = os.environ.get('CONTACT_RECEIVER_EMAIL', '')
+# Optional HTTP email API key (recommended on Render free tier where SMTP port 587 is blocked)
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '').strip()
+RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'Portfolio Contact <onboarding@resend.dev>').strip()
 
 # Basic Production Security Defaults (active when DEBUG=False)
 if not DEBUG:

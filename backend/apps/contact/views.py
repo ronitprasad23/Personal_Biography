@@ -1,4 +1,6 @@
+import json
 import logging
+import urllib.request
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.utils import timezone
@@ -16,11 +18,18 @@ GENERIC_SEND_ERROR = 'Unable to send your message right now. Please try again la
 SUCCESS_MESSAGE = "Thank you! Your message has been sent successfully. I'll get back to you soon."
 
 
+def _uses_resend() -> bool:
+    return bool((getattr(settings, 'RESEND_API_KEY', '') or '').strip())
+
+
 def _is_email_configured() -> bool:
     """Verify required backend email settings are present and not left as placeholders."""
     receiver = (getattr(settings, 'CONTACT_RECEIVER_EMAIL', '') or '').strip()
     if receiver in _PLACEHOLDER_MARKERS:
         return False
+
+    if _uses_resend():
+        return True
 
     backend = getattr(settings, 'EMAIL_BACKEND', '')
     if 'smtp' in backend.lower():
@@ -32,11 +41,9 @@ def _is_email_configured() -> bool:
     return True
 
 
-def _send_contact_notification(instance) -> None:
-    """Send a formatted notification email to CONTACT_RECEIVER_EMAIL with visitor Reply-To."""
+def _build_notification_content(instance):
     local_dt = timezone.localtime(instance.created_at) if instance.created_at else timezone.localtime()
     formatted_date = local_dt.strftime('%d %B %Y, %I:%M %p %Z')
-
     subject = f'New Portfolio Contact Message - {instance.sender_name}'
     body = (
         'New Contact Form Submission\n\n'
@@ -46,10 +53,42 @@ def _send_contact_notification(instance) -> None:
         f'{instance.message}\n\n'
         f'Submission Date: {formatted_date}\n'
     )
+    return subject, body
 
-    from_email = (getattr(settings, 'DEFAULT_FROM_EMAIL', '') or getattr(settings, 'EMAIL_HOST_USER', '')).strip()
+
+def _send_via_resend(subject: str, body: str, receiver_email: str, reply_to: str) -> None:
+    """Send contact email over HTTPS via Resend API (works on hosts that block SMTP port 587)."""
+    payload = {
+        'from': getattr(settings, 'RESEND_FROM_EMAIL', 'Portfolio Contact <onboarding@resend.dev>'),
+        'to': [receiver_email],
+        'reply_to': reply_to,
+        'subject': subject,
+        'text': body,
+    }
+    req = urllib.request.Request(
+        'https://api.resend.com/emails',
+        data=json.dumps(payload).encode('utf-8'),
+        headers={
+            'Authorization': f'Bearer {settings.RESEND_API_KEY}',
+            'Content-Type': 'application/json',
+        },
+        method='POST',
+    )
+    with urllib.request.urlopen(req, timeout=10) as response:
+        if response.status >= 400:
+            raise RuntimeError(f'Resend API returned status {response.status}')
+
+
+def _send_contact_notification(instance) -> None:
+    """Send a formatted notification email to CONTACT_RECEIVER_EMAIL with visitor Reply-To."""
+    subject, body = _build_notification_content(instance)
     receiver_email = getattr(settings, 'CONTACT_RECEIVER_EMAIL', '').strip()
 
+    if _uses_resend():
+        _send_via_resend(subject, body, receiver_email, instance.sender_email)
+        return
+
+    from_email = (getattr(settings, 'DEFAULT_FROM_EMAIL', '') or getattr(settings, 'EMAIL_HOST_USER', '')).strip()
     email = EmailMessage(
         subject=subject,
         body=body,
@@ -95,7 +134,7 @@ class ContactSubmitView(APIView):
         instance = serializer.save()
 
         if not _is_email_configured():
-            logger.error('Contact email notification skipped: SMTP settings are not configured in backend/.env.')
+            logger.error('Contact email notification skipped: email settings are not configured.')
             return Response(
                 {
                     'success': False,
