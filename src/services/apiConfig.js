@@ -9,7 +9,8 @@ const RAW_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\
 
 export const API_CONFIG = {
   baseUrl: RAW_BASE_URL,
-  timeoutMs: 8000,
+  // Render Free Tier can take ~30s to wake from sleep on first load
+  timeoutMs: 45000,
   isEnabled: Boolean(RAW_BASE_URL),
 };
 

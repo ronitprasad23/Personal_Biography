@@ -212,7 +212,18 @@ if USE_CLOUDINARY:
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # CORS Configuration (React frontend origin)
-FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
+def _normalize_origin(raw_url: str) -> str:
+    """Normalize URL to strict scheme://host[:port] format required by django-cors-headers."""
+    value = raw_url.strip()
+    if not value:
+        return ''
+    parsed = urlparse(value)
+    if parsed.scheme and parsed.netloc:
+        return f'{parsed.scheme}://{parsed.netloc}'
+    return value.rstrip('/')
+
+
+FRONTEND_URL = _normalize_origin(os.environ.get('FRONTEND_URL', 'http://localhost:5173'))
 _default_origins = [
     FRONTEND_URL,
     'http://localhost:5173',
@@ -220,8 +231,12 @@ _default_origins = [
     'http://localhost:4173',
     'http://127.0.0.1:4173',
 ]
-_configured_origins = get_csv('CORS_ALLOWED_ORIGINS', default='')
-CORS_ALLOWED_ORIGINS = list(dict.fromkeys(_configured_origins or _default_origins))
+_configured_origins = [_normalize_origin(u) for u in get_csv('CORS_ALLOWED_ORIGINS', default='')]
+CORS_ALLOWED_ORIGINS = [u for u in dict.fromkeys(_configured_origins or _default_origins) if u]
+# Allow both production and preview Vercel deployments for this portfolio project
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r'^https://personal-biography(?:-[a-z0-9-]+)?\.vercel\.app$',
+]
 CORS_ALLOW_CREDENTIALS = False
 CSRF_TRUSTED_ORIGINS = list(
     dict.fromkeys(
