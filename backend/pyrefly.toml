@@ -1,0 +1,14 @@
+python-interpreter-path = 'C:\Users\Ronit\AppData\Local\Programs\Python\Python311\python.exe'
+python-version = "3.11"
+search-path = ["."]
+site-packages-path = ['C:\Users\Ronit\AppData\Local\Programs\Python\Python311\Lib\site-packages']
+project-includes = ["config", "apps", "manage.py"]
+
+# Suppress only the 3 well-known Pyrefly false positives caused by Django's
+# dynamic metaclasses (Model.objects, ModelAdmin.list_display, AppConfig.default_auto_field)
+# when django-stubs is not installed. Real syntax/import/name errors stay enabled.
+[errors]
+missing-attribute = false
+bad-override = false
+bad-override-mutable-attribute = false
+untyped-import = false

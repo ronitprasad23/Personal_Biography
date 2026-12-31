@@ -1,0 +1,94 @@
+# =====================================================================
+# Frontend (React + Vite) .gitignore
+# Excludes dependencies, build outputs, secrets, logs, and local junk
+# while keeping source code, config, public assets, and .env.example tracked.
+# =====================================================================
+
+# Dependencies (reinstalled automatically during deployment via npm install)
+node_modules/
+
+# Production build & Vite cache (rebuilt automatically during deployment via npm run build)
+dist/
+dist-ssr/
+.vite/
+
+# Environment variables & secrets (NEVER commit real .env files)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.local
+
+# Keep template safe to commit
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Editor & IDE settings
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Testing / temporary outputs
+coverage/
+tmp/
+temp/
+*.tmp
+
+# =====================================================================
+# Backend (Python + Django + PostgreSQL)
+# Excludes venv, secrets, bytecode, local uploads, collected static,
+# and test DBs while keeping config/, apps/, manage.py, requirements.txt,
+# pyrefly.toml, pyrightconfig.json, README.md, and .env.example tracked.
+# =====================================================================
+
+# Virtual environments
+backend/venv/
+backend/.venv/
+venv/
+.venv/
+
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Backend secrets (NEVER commit real credentials)
+backend/.env
+backend/.env.local
+!backend/.env.example
+
+# Uploaded local media files (keep folder structure via .gitkeep)
+backend/media/profile/*
+backend/media/projects/*
+backend/media/certificates/*
+!backend/media/profile/.gitkeep
+!backend/media/projects/.gitkeep
+!backend/media/certificates/.gitkeep
+
+# Collected static files & local test database
+backend/staticfiles/
+backend/db.sqlite3
+db.sqlite3
+htmlcov/
+.coverage

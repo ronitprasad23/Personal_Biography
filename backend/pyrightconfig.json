@@ -1,0 +1,6 @@
+{
+  "include": ["config", "apps", "manage.py"],
+  "extraPaths": ["."],
+  "pythonVersion": "3.11",
+  "reportMissingModuleSource": "none"
+}
