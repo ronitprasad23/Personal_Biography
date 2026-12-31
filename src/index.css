@@ -353,6 +353,21 @@
   will-change: transform, opacity;
 }
 
+@keyframes hero-caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.hero-caret {
+  animation: hero-caret-blink 0.9s step-end infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -364,6 +379,7 @@
   .hero-orbit-ring,
   .hero-text-highlight-blue,
   .hero-text-highlight-purple,
+  .hero-caret,
   .availability-dot-ring,
   .brand-logo,
   .brand-r-accent,

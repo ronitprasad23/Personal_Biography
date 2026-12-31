@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowDownRight, Download } from 'lucide-react';
 import { profileData } from '../data/profileData';
@@ -6,6 +7,12 @@ import SocialLinks from '../components/SocialLinks';
 import heroProfileImg from '../assets/images/Self_photo.png';
 
 const EASE = [0.22, 1, 0.36, 1];
+
+const HERO_GREETING = profileData.greeting;
+const HERO_LINE_1 = 'ASPIRING';
+const HERO_LINE_2 = 'DATA ANALYST';
+const HERO_LINE_3 = 'BUSINESS ANALYST';
+const HERO_SUBHEADING = profileData.subheading;
 
 // Minimal, low-density floating particles positioned behind/around the hero text area.
 // Only 3 render on mobile (< sm) to stay ultra-clean and lightweight.
@@ -58,6 +65,74 @@ export default function Hero({ introComplete = true }) {
   const prefersReducedMotion = useReducedMotion();
   const baseDelay = prefersReducedMotion ? 0 : introComplete ? 0.05 : 0.85;
 
+  // Regular repeating medium-speed typing animation strictly for the 5 featured Hero lines:
+  // Greeting -> ASPIRING -> DATA ANALYST -> & BUSINESS ANALYST -> MSc IT Student | Data Analytics & AI
+  const [greetingLen, setGreetingLen] = useState(() => (prefersReducedMotion ? HERO_GREETING.length : 0));
+  const [line1Len, setLine1Len] = useState(() => (prefersReducedMotion ? HERO_LINE_1.length : 0));
+  const [line2Len, setLine2Len] = useState(() => (prefersReducedMotion ? HERO_LINE_2.length : 0));
+  const [line3Len, setLine3Len] = useState(() => (prefersReducedMotion ? HERO_LINE_3.length : 0));
+  const [subLen, setSubLen] = useState(() => (prefersReducedMotion ? HERO_SUBHEADING.length : 0));
+  const [typingStage, setTypingStage] = useState(() => (prefersReducedMotion ? 5 : 0));
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setGreetingLen(HERO_GREETING.length);
+      setLine1Len(HERO_LINE_1.length);
+      setLine2Len(HERO_LINE_2.length);
+      setLine3Len(HERO_LINE_3.length);
+      setSubLen(HERO_SUBHEADING.length);
+      setTypingStage(5);
+      return undefined;
+    }
+
+    if (!introComplete) return undefined;
+
+    let timer;
+    if (typingStage === 0) {
+      if (greetingLen < HERO_GREETING.length) {
+        timer = window.setTimeout(() => setGreetingLen((n) => n + 1), greetingLen === 0 ? 220 : 58);
+      } else {
+        timer = window.setTimeout(() => setTypingStage(1), 160);
+      }
+    } else if (typingStage === 1) {
+      if (line1Len < HERO_LINE_1.length) {
+        timer = window.setTimeout(() => setLine1Len((n) => n + 1), 82);
+      } else {
+        timer = window.setTimeout(() => setTypingStage(2), 140);
+      }
+    } else if (typingStage === 2) {
+      if (line2Len < HERO_LINE_2.length) {
+        timer = window.setTimeout(() => setLine2Len((n) => n + 1), 75);
+      } else {
+        timer = window.setTimeout(() => setTypingStage(3), 140);
+      }
+    } else if (typingStage === 3) {
+      if (line3Len < HERO_LINE_3.length) {
+        timer = window.setTimeout(() => setLine3Len((n) => n + 1), 68);
+      } else {
+        timer = window.setTimeout(() => setTypingStage(4), 180);
+      }
+    } else if (typingStage === 4) {
+      if (subLen < HERO_SUBHEADING.length) {
+        timer = window.setTimeout(() => setSubLen((n) => n + 1), 52);
+      } else {
+        timer = window.setTimeout(() => setTypingStage(5), 2800);
+      }
+    } else if (typingStage === 5) {
+      // Pause finished — restart the typing sequence smoothly
+      timer = window.setTimeout(() => {
+        setGreetingLen(0);
+        setLine1Len(0);
+        setLine2Len(0);
+        setLine3Len(0);
+        setSubLen(0);
+        setTypingStage(0);
+      }, 320);
+    }
+
+    return () => window.clearTimeout(timer);
+  }, [prefersReducedMotion, introComplete, typingStage, greetingLen, line1Len, line2Len, line3Len, subLen]);
+
   const fadeUp = (delayOffset = 0, duration = 0.56) =>
     prefersReducedMotion
       ? {}
@@ -65,15 +140,6 @@ export default function Hero({ introComplete = true }) {
           initial: { opacity: 0, y: 16 },
           animate: { opacity: 1, y: 0 },
           transition: { duration, delay: baseDelay + delayOffset, ease: EASE },
-        };
-
-  const lineReveal = (delayOffset = 0) =>
-    prefersReducedMotion
-      ? {}
-      : {
-          initial: { opacity: 0, y: '100%' },
-          animate: { opacity: 1, y: '0%' },
-          transition: { duration: 0.62, delay: baseDelay + delayOffset, ease: EASE },
         };
 
   return (
@@ -129,51 +195,91 @@ export default function Hero({ introComplete = true }) {
             <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#36B9E9]/55 shadow-[0_0_12px_rgba(54,185,233,0.45)]" />
           </div>
 
-          {/* 1. Small introductory label */}
-          <motion.p
-            {...fadeUp(0, 0.5)}
-            className="inline-flex items-center gap-2.5 text-xs font-semibold tracking-[0.22em] text-[#36B9E9] uppercase sm:text-[13px]"
+          {/* 1. Small introductory label (typed) */}
+          <p
+            className="inline-flex min-h-[1.25rem] items-center gap-2.5 text-xs font-semibold tracking-[0.22em] text-[#36B9E9] uppercase sm:text-[13px]"
+            aria-label={HERO_GREETING}
           >
-            <span className="h-[2px] w-7 rounded-full bg-[#36B9E9]" aria-hidden="true" />
-            {profileData.greeting}
-          </motion.p>
+            <span className="h-[2px] w-7 shrink-0 rounded-full bg-[#36B9E9]" aria-hidden="true" />
+            <span className="relative" aria-hidden="true">
+              <span className="invisible select-none">{HERO_GREETING}</span>
+              <span className="absolute inset-0 flex items-center whitespace-nowrap">
+                <span>{HERO_GREETING.slice(0, greetingLen)}</span>
+                {!prefersReducedMotion && typingStage === 0 && (
+                  <span className="hero-caret ml-1 inline-block h-[1.05em] w-[2px] rounded-full bg-[#36B9E9]" />
+                )}
+              </span>
+            </span>
+          </p>
 
-          {/* 2. Main heading revealing line by line + ANIMATION C subtle light-sweep highlight */}
-          <h1 className="mt-5 font-heading text-[2rem] font-bold leading-[1.09] tracking-[-0.03em] text-white sm:text-[2.6rem] md:text-[3rem] lg:text-[2.95rem] xl:text-[3.65rem]">
-            <span className="block overflow-hidden pb-[0.06em]">
-              <motion.span {...lineReveal(0.1)} className="block">
-                ASPIRING
-              </motion.span>
+          {/* 2. Main heading with sequential typing typography + subtle light-sweep highlight */}
+          <h1
+            className="mt-5 font-heading text-[2rem] font-bold leading-[1.09] tracking-[-0.03em] text-white sm:text-[2.6rem] md:text-[3rem] lg:text-[2.95rem] xl:text-[3.65rem]"
+            aria-label="ASPIRING DATA ANALYST & BUSINESS ANALYST"
+          >
+            {/* Line 1: ASPIRING */}
+            <span className="relative block pb-[0.06em]" aria-hidden="true">
+              <span className="invisible select-none">{HERO_LINE_1}</span>
+              <span className="absolute inset-0 flex items-center">
+                <span>{HERO_LINE_1.slice(0, line1Len)}</span>
+                {!prefersReducedMotion && typingStage === 1 && (
+                  <span className="hero-caret ml-1 inline-block h-[0.82em] w-[3px] rounded-full bg-white" />
+                )}
+              </span>
             </span>
-            <span className="block overflow-hidden pb-[0.06em]">
-              <motion.span
-                {...lineReveal(0.2)}
-                className="hero-text-highlight-blue block"
-              >
-                DATA ANALYST
-              </motion.span>
-            </span>
-            <span className="block overflow-hidden pb-[0.08em]">
-              <motion.span {...lineReveal(0.3)} className="block">
-                <span className="text-[#36B9E9]">&amp;</span>{' '}
-                <span className="hero-text-highlight-purple">
-                  BUSINESS ANALYST
+
+            {/* Line 2: DATA ANALYST */}
+            <span className="relative block pb-[0.06em]" aria-hidden="true">
+              <span className="invisible select-none">{HERO_LINE_2}</span>
+              <span className="absolute inset-0 flex items-center">
+                <span className="hero-text-highlight-blue">
+                  {HERO_LINE_2.slice(0, line2Len)}
                 </span>
-              </motion.span>
+                {!prefersReducedMotion && typingStage === 2 && (
+                  <span className="hero-caret ml-1 inline-block h-[0.82em] w-[3px] rounded-full bg-[#36B9E9] shadow-[0_0_10px_rgba(54,185,233,0.65)]" />
+                )}
+              </span>
+            </span>
+
+            {/* Line 3: & BUSINESS ANALYST */}
+            <span className="relative block pb-[0.08em]" aria-hidden="true">
+              <span className="invisible select-none">&amp; {HERO_LINE_3}</span>
+              <span className="absolute inset-0 flex flex-wrap items-center sm:flex-nowrap sm:whitespace-nowrap">
+                {typingStage >= 3 && (
+                  <>
+                    <span className="text-[#36B9E9]">&amp;</span>
+                    <span>&nbsp;</span>
+                    <span className="hero-text-highlight-purple">
+                      {HERO_LINE_3.slice(0, line3Len)}
+                    </span>
+                    {!prefersReducedMotion && typingStage === 3 && (
+                      <span className="hero-caret ml-1 inline-block h-[0.82em] w-[3px] rounded-full bg-[#A879D8] shadow-[0_0_10px_rgba(168,121,216,0.65)]" />
+                    )}
+                  </>
+                )}
+              </span>
             </span>
           </h1>
 
-          {/* 3. Supporting designation */}
-          <motion.p
-            {...fadeUp(0.42, 0.52)}
-            className="mt-4 font-heading text-base font-medium text-[#A879D8] sm:text-lg md:text-xl"
+          {/* 3. Supporting designation (typed once, stays visible) */}
+          <p
+            className="relative mt-4 font-heading text-base font-medium text-[#A879D8] sm:text-lg md:text-xl"
+            aria-label={HERO_SUBHEADING}
           >
-            {profileData.subheading}
-          </motion.p>
+            <span className="invisible select-none" aria-hidden="true">
+              {HERO_SUBHEADING}
+            </span>
+            <span className="absolute inset-0 flex items-center" aria-hidden="true">
+              <span>{HERO_SUBHEADING.slice(0, subLen)}</span>
+              {!prefersReducedMotion && typingStage === 4 && (
+                <span className="hero-caret ml-1 inline-block h-[1.05em] w-[2px] rounded-full bg-[#A879D8] shadow-[0_0_8px_rgba(168,121,216,0.6)]" />
+              )}
+            </span>
+          </p>
 
-          {/* 4. Description */}
+          {/* 4. Description (static — no typing animation) */}
           <motion.p
-            {...fadeUp(0.52, 0.56)}
+            {...fadeUp(0.28, 0.56)}
             className="mt-5 max-w-xl text-sm leading-relaxed text-[#B8B8B8] sm:text-base sm:leading-7"
           >
             {profileData.heroDescription}
