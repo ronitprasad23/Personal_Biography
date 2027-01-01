@@ -1,5 +1,6 @@
 import json
 import logging
+import urllib.error
 import urllib.request
 from django.conf import settings
 from django.core.mail import EmailMessage
@@ -69,14 +70,22 @@ def _send_via_resend(subject: str, body: str, receiver_email: str, reply_to: str
         'https://api.resend.com/emails',
         data=json.dumps(payload).encode('utf-8'),
         headers={
-            'Authorization': f'Bearer {settings.RESEND_API_KEY}',
+            'Authorization': f'Bearer {settings.RESEND_API_KEY.strip()}',
             'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            # Cloudflare WAF blocks Python-urllib's default User-Agent with HTTP 403 (error 1010)
+            'User-Agent': 'RonitPortfolioBackend/1.0',
         },
         method='POST',
     )
-    with urllib.request.urlopen(req, timeout=10) as response:
-        if response.status >= 400:
-            raise RuntimeError(f'Resend API returned status {response.status}')
+    try:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            if response.status >= 400:
+                raise RuntimeError(f'Resend API returned status {response.status}')
+    except urllib.error.HTTPError as exc:
+        error_body = exc.read().decode('utf-8', errors='replace')
+        logger.error('Resend API rejected request: status=%s body=%s', exc.code, error_body)
+        raise RuntimeError(f'Resend API returned status {exc.code}') from exc
 
 
 def _send_contact_notification(instance) -> None:
