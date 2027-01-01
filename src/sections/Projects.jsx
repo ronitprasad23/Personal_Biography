@@ -306,13 +306,14 @@ export default function Projects() {
 
                 {/* Modal Footer Actions */}
                 <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-[#383838]/75 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap gap-2.5">
+                  <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
                     {selectedProject.githubUrl && (
                       <Button
                         href={selectedProject.githubUrl}
                         variant="secondary"
                         size="sm"
                         onClick={(e) => handlePlaceholderLink(e, 'GitHub', selectedProject)}
+                        className="min-h-[42px] w-full sm:min-h-0 sm:w-auto"
                       >
                         <Github size={14} />
                         <span>Repository</span>
@@ -324,6 +325,7 @@ export default function Projects() {
                         variant="secondary"
                         size="sm"
                         onClick={(e) => handlePlaceholderLink(e, 'Dashboard / Demo', selectedProject)}
+                        className="min-h-[42px] w-full sm:min-h-0 sm:w-auto"
                       >
                         <ExternalLink size={14} />
                         <span>Dashboard / Demo</span>
@@ -335,6 +337,7 @@ export default function Projects() {
                     variant="primary"
                     size="sm"
                     onClick={() => setSelectedProject(null)}
+                    className="min-h-[42px] w-full sm:min-h-0 sm:w-auto"
                   >
                     Close
                   </Button>

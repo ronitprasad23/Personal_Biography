@@ -123,6 +123,21 @@ export default function Navbar() {
     setMobileOpen(false);
   };
 
+  const handleMobileNavClick = (e, href) => {
+    e.preventDefault();
+    setActiveSection(href);
+    setMobileOpen(false);
+    const id = href.replace('#', '');
+    const targetEl = document.getElementById(id);
+    if (targetEl) {
+      targetEl.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      window.history.replaceState(null, '', href);
+    }
+  };
+
   const handleBadgeClick = (e) => {
     e.preventDefault();
     setActiveSection('#contact');
@@ -137,13 +152,14 @@ export default function Navbar() {
   };
 
   return (
-    <header
-      className={`sticky top-0 z-50 w-full transition-colors duration-300 ${
-        scrolled
-          ? 'border-b border-[#383838]/75 bg-[#151515]/88 backdrop-blur-md'
-          : 'border-b border-transparent bg-[#151515]/40 backdrop-blur-[2px]'
-      }`}
-    >
+    <>
+      <header
+        className={`fixed inset-x-0 top-0 z-50 w-full transition-colors duration-300 lg:sticky ${
+          scrolled || mobileOpen
+            ? 'border-b border-[#383838]/75 bg-[#151515]/88 backdrop-blur-md'
+            : 'border-b border-transparent bg-[#151515]/40 backdrop-blur-[2px]'
+        }`}
+      >
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
         {/* Left: Redesigned Personal Brand Logo (shared component) */}
         <BrandLogo onClick={() => handleNavClick('#home')} />
@@ -191,7 +207,7 @@ export default function Navbar() {
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation-drawer"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-[#383838] bg-[#202020] text-white transition-colors hover:border-[#36B9E9]/70"
+            className="flex h-10 w-10 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-xl border border-[#383838] bg-[#202020] text-white transition-colors hover:border-[#36B9E9]/70"
           >
             {mobileOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
@@ -207,7 +223,7 @@ export default function Navbar() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-b border-[#383838] bg-[#181818]/98 backdrop-blur-lg lg:hidden"
+            className="max-h-[calc(100svh-4.5rem)] overflow-y-auto border-b border-[#383838] bg-[#181818]/98 backdrop-blur-lg lg:hidden"
           >
             <nav
               aria-label="Mobile navigation"
@@ -219,7 +235,7 @@ export default function Navbar() {
                   <a
                     key={link.href}
                     href={link.href}
-                    onClick={() => handleNavClick(link.href)}
+                    onClick={(e) => handleMobileNavClick(e, link.href)}
                     className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-[#202020] text-white'
@@ -244,6 +260,25 @@ export default function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+      </header>
+
+      {/* Mobile tap-outside backdrop */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+            className="fixed inset-0 top-18 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden"
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Keeps mobile content from starting behind the fixed mobile header */}
+      <div className="h-18 lg:hidden" aria-hidden="true" />
+    </>
   );
 }
