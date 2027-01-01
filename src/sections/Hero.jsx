@@ -186,7 +186,7 @@ export default function Hero({ introComplete = true }) {
 
       <div className="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:px-10">
         {/* LEFT SIDE – Introduction */}
-        <div className="relative order-2 flex flex-col items-start lg:order-1 lg:col-span-6 xl:col-span-7">
+        <div className="relative order-2 flex w-full min-w-0 flex-col items-start lg:order-1 lg:col-span-6 xl:col-span-7">
           {/* ANIMATION D: One subtle rotating circular outline ring behind text area */}
           <div
             className="hero-orbit-ring pointer-events-none absolute -top-10 -left-10 -z-10 hidden h-[280px] w-[280px] rounded-full border border-dashed border-white/[0.06] md:block lg:h-[340px] lg:w-[340px]"
@@ -197,16 +197,16 @@ export default function Hero({ introComplete = true }) {
 
           {/* 1. Small introductory label (typed) */}
           <p
-            className="inline-flex min-h-[1.25rem] items-center gap-2.5 text-xs font-semibold tracking-[0.22em] text-[#36B9E9] uppercase sm:text-[13px]"
+            className="inline-flex min-h-[1.25rem] max-w-full items-center gap-2.5 text-[11px] font-semibold tracking-[0.14em] text-[#36B9E9] uppercase sm:text-[13px] sm:tracking-[0.22em]"
             aria-label={HERO_GREETING}
           >
-            <span className="h-[2px] w-7 shrink-0 rounded-full bg-[#36B9E9]" aria-hidden="true" />
-            <span className="relative" aria-hidden="true">
-              <span className="invisible select-none">{HERO_GREETING}</span>
-              <span className="absolute inset-0 flex items-center whitespace-nowrap">
+            <span className="h-[2px] w-6 shrink-0 rounded-full bg-[#36B9E9] sm:w-7" aria-hidden="true" />
+            <span className="relative min-w-0" aria-hidden="true">
+              <span className="invisible block select-none sm:whitespace-nowrap">{HERO_GREETING}</span>
+              <span className="absolute inset-x-0 top-0 block sm:whitespace-nowrap">
                 <span>{HERO_GREETING.slice(0, greetingLen)}</span>
                 {!prefersReducedMotion && typingStage === 0 && (
-                  <span className="hero-caret ml-1 inline-block h-[1.05em] w-[2px] rounded-full bg-[#36B9E9]" />
+                  <span className="hero-caret ml-1 inline-block h-[1.05em] w-[2px] -mt-[0.12em] rounded-full bg-[#36B9E9] align-middle" />
                 )}
               </span>
             </span>
@@ -214,46 +214,45 @@ export default function Hero({ introComplete = true }) {
 
           {/* 2. Main heading with sequential typing typography + subtle light-sweep highlight */}
           <h1
-            className="mt-5 font-heading text-[2rem] font-bold leading-[1.09] tracking-[-0.03em] text-white sm:text-[2.6rem] md:text-[3rem] lg:text-[2.95rem] xl:text-[3.65rem]"
+            className="mt-5 w-full font-heading text-[clamp(1.45rem,6.5vw,2.6rem)] font-bold leading-[1.12] tracking-[-0.03em] text-white sm:text-[2.6rem] sm:leading-[1.09] md:text-[3rem] lg:text-[2.95rem] xl:text-[3.65rem]"
             aria-label="ASPIRING DATA ANALYST & BUSINESS ANALYST"
           >
             {/* Line 1: ASPIRING */}
             <span className="relative block pb-[0.06em]" aria-hidden="true">
-              <span className="invisible select-none">{HERO_LINE_1}</span>
-              <span className="absolute inset-0 flex items-center">
+              <span className="invisible block select-none">{HERO_LINE_1}</span>
+              <span className="absolute inset-x-0 top-0 block">
                 <span>{HERO_LINE_1.slice(0, line1Len)}</span>
                 {!prefersReducedMotion && typingStage === 1 && (
-                  <span className="hero-caret ml-1 inline-block h-[0.82em] w-[3px] rounded-full bg-white" />
+                  <span className="hero-caret ml-1 inline-block h-[0.82em] w-[3px] -mt-[0.1em] rounded-full bg-white align-middle" />
                 )}
               </span>
             </span>
 
             {/* Line 2: DATA ANALYST */}
             <span className="relative block pb-[0.06em]" aria-hidden="true">
-              <span className="invisible select-none">{HERO_LINE_2}</span>
-              <span className="absolute inset-0 flex items-center">
+              <span className="invisible block select-none">{HERO_LINE_2}</span>
+              <span className="absolute inset-x-0 top-0 block">
                 <span className="hero-text-highlight-blue">
                   {HERO_LINE_2.slice(0, line2Len)}
                 </span>
                 {!prefersReducedMotion && typingStage === 2 && (
-                  <span className="hero-caret ml-1 inline-block h-[0.82em] w-[3px] rounded-full bg-[#36B9E9] shadow-[0_0_10px_rgba(54,185,233,0.65)]" />
+                  <span className="hero-caret ml-1 inline-block h-[0.82em] w-[3px] -mt-[0.1em] rounded-full bg-[#36B9E9] align-middle shadow-[0_0_10px_rgba(54,185,233,0.65)]" />
                 )}
               </span>
             </span>
 
             {/* Line 3: & BUSINESS ANALYST */}
             <span className="relative block pb-[0.08em]" aria-hidden="true">
-              <span className="invisible select-none">&amp; {HERO_LINE_3}</span>
-              <span className="absolute inset-0 flex flex-wrap items-center sm:flex-nowrap sm:whitespace-nowrap">
+              <span className="invisible block select-none sm:whitespace-nowrap">&amp; {HERO_LINE_3}</span>
+              <span className="absolute inset-x-0 top-0 block sm:whitespace-nowrap">
                 {typingStage >= 3 && (
                   <>
-                    <span className="text-[#36B9E9]">&amp;</span>
-                    <span>&nbsp;</span>
+                    <span className="text-[#36B9E9]">&amp;</span>{' '}
                     <span className="hero-text-highlight-purple">
                       {HERO_LINE_3.slice(0, line3Len)}
                     </span>
                     {!prefersReducedMotion && typingStage === 3 && (
-                      <span className="hero-caret ml-1 inline-block h-[0.82em] w-[3px] rounded-full bg-[#A879D8] shadow-[0_0_10px_rgba(168,121,216,0.65)]" />
+                      <span className="hero-caret ml-1 inline-block h-[0.82em] w-[3px] -mt-[0.1em] rounded-full bg-[#A879D8] align-middle shadow-[0_0_10px_rgba(168,121,216,0.65)]" />
                     )}
                   </>
                 )}
@@ -263,16 +262,16 @@ export default function Hero({ introComplete = true }) {
 
           {/* 3. Supporting designation (typed once, stays visible) */}
           <p
-            className="relative mt-4 font-heading text-base font-medium text-[#A879D8] sm:text-lg md:text-xl"
+            className="relative mt-4 w-full font-heading text-[0.95rem] font-medium leading-snug text-[#A879D8] sm:text-lg md:text-xl"
             aria-label={HERO_SUBHEADING}
           >
-            <span className="invisible select-none" aria-hidden="true">
+            <span className="invisible block select-none" aria-hidden="true">
               {HERO_SUBHEADING}
             </span>
-            <span className="absolute inset-0 flex items-center" aria-hidden="true">
+            <span className="absolute inset-x-0 top-0 block" aria-hidden="true">
               <span>{HERO_SUBHEADING.slice(0, subLen)}</span>
               {!prefersReducedMotion && typingStage === 4 && (
-                <span className="hero-caret ml-1 inline-block h-[1.05em] w-[2px] rounded-full bg-[#A879D8] shadow-[0_0_8px_rgba(168,121,216,0.6)]" />
+                <span className="hero-caret ml-1 inline-block h-[1.05em] w-[2px] -mt-[0.12em] rounded-full bg-[#A879D8] align-middle shadow-[0_0_8px_rgba(168,121,216,0.6)]" />
               )}
             </span>
           </p>

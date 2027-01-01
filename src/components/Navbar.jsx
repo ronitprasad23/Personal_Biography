@@ -118,6 +118,31 @@ export default function Navbar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
+  const scrollToSection = (href, delayMs = 0) => {
+    const id = href.replace('#', '');
+    const performScroll = () => {
+      const targetEl = document.getElementById(id);
+      if (!targetEl) return;
+      const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
+      const headerOffset = isDesktop ? 88 : 72;
+      const targetTop = Math.max(
+        0,
+        targetEl.getBoundingClientRect().top + window.scrollY - headerOffset
+      );
+      window.scrollTo({
+        top: targetTop,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+      window.history.replaceState(null, '', href);
+    };
+
+    if (delayMs > 0) {
+      window.setTimeout(performScroll, delayMs);
+    } else {
+      performScroll();
+    }
+  };
+
   const handleNavClick = (href) => {
     setActiveSection(href);
     setMobileOpen(false);
@@ -127,28 +152,15 @@ export default function Navbar() {
     e.preventDefault();
     setActiveSection(href);
     setMobileOpen(false);
-    const id = href.replace('#', '');
-    const targetEl = document.getElementById(id);
-    if (targetEl) {
-      targetEl.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-      window.history.replaceState(null, '', href);
-    }
+    scrollToSection(href, 80);
   };
 
   const handleBadgeClick = (e) => {
     e.preventDefault();
+    const wasMobileOpen = mobileOpen;
     setActiveSection('#contact');
     setMobileOpen(false);
-    const contactEl = document.getElementById('contact');
-    if (contactEl) {
-      contactEl.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    }
+    scrollToSection('#contact', wasMobileOpen ? 80 : 0);
   };
 
   return (
